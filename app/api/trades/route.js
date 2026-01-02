@@ -47,6 +47,7 @@ export async function POST(request) {
 
         const tradeData = {
             ...body,
+            date: body.date ? new Date(body.date) : new Date(),
             ...calculations
         };
 

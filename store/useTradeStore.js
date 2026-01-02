@@ -9,10 +9,50 @@ const useTradeStore = create((set, get) => ({
     isAddModalOpen: false,
     isChargesModalOpen: false,
     selectedTrade: null,
+    dateFilter: { startDate: null, endDate: null },
+    filteredTrades: [],
     summary: {
-        grossPnl: 0,
-        totalCharges: 0,
-        netPnl: 0,
+        // All time stats for Current Balance
+        allTimeNetPnl: 0,
+        // Filtered stats for cards
+        filtered: {
+            grossPnl: 0,
+            totalCharges: 0,
+            netPnl: 0,
+        }
+    },
+
+    setDateFilter: (range) => {
+        set({ dateFilter: range });
+        get().applyFilters();
+    },
+
+    applyFilters: () => {
+        const { trades, dateFilter } = get();
+
+        let filtered = [...trades];
+
+        if (dateFilter.startDate) {
+            const startStr = dateFilter.startDate; // YYYY-MM-DD
+            const endStr = dateFilter.endDate || dateFilter.startDate; // Single day or range
+
+            filtered = filtered.filter(trade => {
+                // Use trade.date if available, else created_at
+                // We want to compare the DATE part. 
+                // Since our date inputs are YYYY-MM-DD (UTC-ish), and trade.date is saved as UTC 00:00,
+                // converting trade date to ISO string (UTC) matches the input format.
+                const tradeParam = trade.date || trade.created_at;
+                if (!tradeParam) return false;
+
+                const tradeDateStr = new Date(tradeParam).toISOString().split('T')[0];
+
+                // Simple string comparison works for ISO dates
+                return tradeDateStr >= startStr && tradeDateStr <= endStr;
+            });
+        }
+
+        set({ filteredTrades: filtered });
+        get().calculateSummary();
     },
 
     setAddModalOpen: (isOpen) => set({ isAddModalOpen: isOpen, selectedTrade: isOpen ? get().selectedTrade : null }),
@@ -32,7 +72,7 @@ const useTradeStore = create((set, get) => ({
             const response = await axios.get(`/api/trades?user_id=${userId}`);
             if (response.data.success) {
                 set({ trades: response.data.data, isLoading: false });
-                get().calculateSummary();
+                get().applyFilters(); // This will also trigger calculateSummary
             }
         } catch (error) {
             set({
@@ -63,7 +103,7 @@ const useTradeStore = create((set, get) => ({
                     isLoading: false,
                     isAddModalOpen: false,
                 }));
-                get().calculateSummary();
+                get().applyFilters();
             }
         } catch (error) {
             set({
@@ -87,7 +127,7 @@ const useTradeStore = create((set, get) => ({
                     isAddModalOpen: false,
                     selectedTrade: null,
                 }));
-                get().calculateSummary();
+                get().applyFilters();
             }
         } catch (error) {
             set({
@@ -107,7 +147,7 @@ const useTradeStore = create((set, get) => ({
                     trades: state.trades.filter((t) => t._id !== id),
                     isLoading: false,
                 }));
-                get().calculateSummary();
+                get().applyFilters();
             }
         } catch (error) {
             set({
@@ -118,8 +158,16 @@ const useTradeStore = create((set, get) => ({
     },
 
     calculateSummary: () => {
-        const { trades } = get();
-        const summary = trades.reduce(
+        const { trades, filteredTrades } = get();
+
+        // 1. All Time Net P&L (for Current Balance) - uses ALL trades
+        const allTimeNetPnl = trades.reduce(
+            (sum, trade) => sum + (trade.net_pnl || 0),
+            0
+        );
+
+        // 2. Filtered Stats (for other cards) - uses FILTERED trades
+        const filteredSummary = filteredTrades.reduce(
             (acc, trade) => ({
                 grossPnl: acc.grossPnl + (trade.gross_pnl || 0),
                 totalCharges: acc.totalCharges + (trade.total_charges || 0),
@@ -127,7 +175,13 @@ const useTradeStore = create((set, get) => ({
             }),
             { grossPnl: 0, totalCharges: 0, netPnl: 0 }
         );
-        set({ summary });
+
+        set({
+            summary: {
+                allTimeNetPnl,
+                filtered: filteredSummary
+            }
+        });
     },
 }));
 

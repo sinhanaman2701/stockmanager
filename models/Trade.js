@@ -35,6 +35,11 @@ const TradeSchema = new mongoose.Schema({
         default: 'CLOSED',
         required: true,
     },
+    date: {
+        type: Date,
+        default: Date.now,
+        required: true,
+    },
     buy_value: Number,
     sell_value: Number,
     gross_pnl: Number,

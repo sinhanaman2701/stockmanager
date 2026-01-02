@@ -294,7 +294,7 @@ export default function TradesTable() {
         },
     ]);
 
-    const { trades, fetchTrades, deleteTrade, setAddModalOpen } = useTradeStore();
+    const { filteredTrades: trades, fetchTrades, deleteTrade, setAddModalOpen } = useTradeStore();
 
     useEffect(() => {
         const userId = getIdentity();

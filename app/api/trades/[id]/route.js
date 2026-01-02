@@ -6,7 +6,7 @@ import { NextResponse } from 'next/server';
 export async function PUT(request, { params }) {
     try {
         await dbConnect();
-        const { id } = params;
+        const { id } = await params;
         const body = await request.json();
 
         // 1. Fetch existing trade
@@ -55,7 +55,7 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
     try {
         await dbConnect();
-        const { id } = params;
+        const { id } = await params;
         const deletedTrade = await Trade.findByIdAndDelete(id);
 
         if (!deletedTrade) {

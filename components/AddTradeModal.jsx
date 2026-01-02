@@ -23,6 +23,7 @@ export function AddTradeModal() {
         buy_price: '',
         sell_price: '',
         status: 'CLOSED',
+        date: '',
     });
 
     useEffect(() => {
@@ -32,8 +33,10 @@ export function AddTradeModal() {
                 qty: selectedTrade.qty,
                 trade_type: selectedTrade.trade_type,
                 buy_price: selectedTrade.buy_price,
+                buy_price: selectedTrade.buy_price,
                 sell_price: selectedTrade.sell_price || '',
                 status: selectedTrade.status || 'CLOSED',
+                date: selectedTrade.date ? new Date(selectedTrade.date).toISOString().split('T')[0] : '',
             });
         } else {
             setFormData({
@@ -43,6 +46,7 @@ export function AddTradeModal() {
                 buy_price: '',
                 sell_price: '',
                 status: 'CLOSED',
+                date: new Date().toISOString().split('T')[0],
             });
         }
     }, [selectedTrade, isAddModalOpen]);
@@ -138,6 +142,22 @@ export function AddTradeModal() {
                             className="border-white/10 bg-gray-800/40 text-white placeholder:text-gray-400 focus-visible:ring-indigo-500/50"
                         />
                     </div>
+                </div>
+
+                <div className="space-y-2">
+                    <Label htmlFor="date">Date</Label>
+                    <Input
+                        id="date"
+                        name="date"
+                        type="date"
+                        value={formData.date}
+                        onChange={handleChange}
+                        required
+                        className="border-white/10 bg-gray-800/40 text-white calendar-picker-indicator:invert placeholder:text-gray-400 focus-visible:ring-indigo-500/50"
+                    />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label>Trade Type</Label>
                         <Select

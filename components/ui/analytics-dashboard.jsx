@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { LineChart, Line, Tooltip, ResponsiveContainer } from 'recharts';
 import { Wallet, TrendingUp, Receipt, Activity } from 'lucide-react';
 import useTradeStore from '@/store/useTradeStore';
+import { Input } from "@/components/ui/Input";
+import { Label } from "@/components/ui/label";
 
 // --- CUSTOM TOOLTIP ---
 const CustomTooltip = ({ active, payload }) => {
@@ -85,7 +87,7 @@ function StatCard({ title, value, change, changeType, icon: Icon, chartData }) {
 
 // --- DASHBOARD COMPONENT ---
 export default function AnalyticsDashboard() {
-    const { summary, calculateSummary } = useTradeStore();
+    const { summary, calculateSummary, dateFilter, setDateFilter } = useTradeStore();
     const [openingBalance, setOpeningBalance] = useState(0);
 
     // Initialize random balance on mount
@@ -104,7 +106,11 @@ export default function AnalyticsDashboard() {
         }).format(val || 0);
     };
 
-    const currentBalance = openingBalance + summary.netPnl;
+    // Current Balance = Opening Balance + All Time Net P&L (Static)
+    const currentBalance = openingBalance + (summary.allTimeNetPnl || 0);
+
+    // Other stats use FILTERED data
+    const filteredStats = summary.filtered || { grossPnl: 0, totalCharges: 0, netPnl: 0 };
 
     // Mock chart data generator (just to keep the visual style)
     const generateChartData = (baseValue, volatility) => {
@@ -125,29 +131,36 @@ export default function AnalyticsDashboard() {
         },
         {
             title: 'Realized P&L',
-            value: formatCurrency(summary.grossPnl),
-            change: summary.grossPnl >= 0 ? 'Profit' : 'Loss',
-            changeType: summary.grossPnl >= 0 ? 'positive' : 'negative',
+            value: formatCurrency(filteredStats.grossPnl),
+            change: filteredStats.grossPnl >= 0 ? 'Profit' : 'Loss',
+            changeType: filteredStats.grossPnl >= 0 ? 'positive' : 'negative',
             icon: TrendingUp,
-            chartData: generateChartData(Math.abs(summary.grossPnl), 1000),
+            chartData: generateChartData(Math.abs(filteredStats.grossPnl), 1000),
         },
         {
             title: 'Total Charges',
-            value: formatCurrency(summary.totalCharges),
+            value: formatCurrency(filteredStats.totalCharges),
             change: 'Deductions',
             changeType: 'negative',
             icon: Receipt,
-            chartData: generateChartData(summary.totalCharges, 100),
+            chartData: generateChartData(filteredStats.totalCharges, 100),
         },
         {
             title: 'Net P&L',
-            value: formatCurrency(summary.netPnl),
-            change: summary.netPnl >= 0 ? 'Net Profit' : 'Net Loss',
-            changeType: summary.netPnl >= 0 ? 'positive' : 'negative',
+            value: formatCurrency(filteredStats.netPnl),
+            change: filteredStats.netPnl >= 0 ? 'Net Profit' : 'Net Loss',
+            changeType: filteredStats.netPnl >= 0 ? 'positive' : 'negative',
             icon: Activity,
-            chartData: generateChartData(Math.abs(summary.netPnl), 1000),
+            chartData: generateChartData(Math.abs(filteredStats.netPnl), 1000),
         },
     ];
+
+    const handleDateChange = (type, value) => {
+        setDateFilter({
+            ...dateFilter,
+            [type]: value ? value : null
+        });
+    };
 
     return (
         <div className="w-full max-w-7xl mx-auto">
@@ -160,14 +173,38 @@ export default function AnalyticsDashboard() {
                         Welcome back! Here's your performance summary.
                     </p>
                 </div>
-                <button
-                    className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white
-                     shadow-sm transition-colors hover:bg-indigo-500
-                     focus:outline-none focus:ring-2 focus:ring-indigo-500
-                     focus:ring-offset-2 focus:ring-offset-gray-900"
-                >
-                    Generate Report
-                </button>
+
+                <div className="flex items-center gap-4">
+                    {/* Date Filters */}
+                    <div className="flex items-center gap-2">
+                        <div className="grid gap-1.5">
+                            <Label className="text-xs text-gray-400">From</Label>
+                            <Input
+                                type="date"
+                                value={dateFilter.startDate || ''}
+                                onChange={(e) => handleDateChange('startDate', e.target.value)}
+                                className="h-8 w-32 border-white/10 bg-gray-800/40 text-xs text-white calendar-picker-indicator:invert focus-visible:ring-indigo-500/50"
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label className="text-xs text-gray-400">To</Label>
+                            <Input
+                                type="date"
+                                value={dateFilter.endDate || ''}
+                                onChange={(e) => handleDateChange('endDate', e.target.value)}
+                                className="h-8 w-32 border-white/10 bg-gray-800/40 text-xs text-white calendar-picker-indicator:invert focus-visible:ring-indigo-500/50"
+                            />
+                        </div>
+                        {(dateFilter.startDate || dateFilter.endDate) && (
+                            <button
+                                onClick={() => setDateFilter({ startDate: null, endDate: null })}
+                                className="mt-5 text-xs text-indigo-400 hover:text-indigo-300 underline"
+                            >
+                                Clear
+                            </button>
+                        )}
+                    </div>
+                </div>
             </header>
 
             <main className="mt-8">
